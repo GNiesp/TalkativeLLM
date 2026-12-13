@@ -2,7 +2,7 @@
 name = "talkative"
 version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = ["faster-whisper", "numpy", "sounddevice"]
+dependencies = ["faster-whisper", "mss", "numpy", "sounddevice"]
 
 [project.scripts]
 talkative = "talkative.assistant.talkative:main"
