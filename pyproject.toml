@@ -2,7 +2,7 @@
 name = "talkative"
 version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = ["numpy", "sounddevice"]
+dependencies = ["faster-whisper", "numpy", "sounddevice"]
 
 [project.scripts]
 talkative-miccheck = "talkative.audio.miccheck:main"
