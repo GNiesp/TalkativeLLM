@@ -5,6 +5,7 @@ requires-python = ">=3.10"
 dependencies = ["faster-whisper", "numpy", "sounddevice"]
 
 [project.scripts]
+talkative = "talkative.assistant.talkative:main"
 talkative-miccheck = "talkative.audio.miccheck:main"
 
 [dependency-groups]
