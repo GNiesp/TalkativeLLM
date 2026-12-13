@@ -1,0 +1,12 @@
+[project]
+name = "talkative"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["numpy", "sounddevice"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
