@@ -1,0 +1,2 @@
+class LLMNotFoundError(RuntimeError):
+    pass
