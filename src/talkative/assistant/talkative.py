@@ -1,10 +1,17 @@
 import contextlib
+from pathlib import Path
 
 from talkative.assistant.phrase_split import split_at_phrase
 from talkative.assistant.talkative_config import TalkativeConfig
 from talkative.assistant.talkative_state import TalkativeState
 from talkative.audio.listener import Listener
 from talkative.audio.speech_segmenter import SpeechSegmenter
+from talkative.llm.launch_request import remove_antigravity_launch_request
+from talkative.llm.llm_choice import choose_llm
+from talkative.llm.llm_launcher import LLMLauncher
+from talkative.llm.llm_not_found_error import LLMNotFoundError
+from talkative.screen.screenshot_error import ScreenshotError
+from talkative.screen.screenshot_maker import ScreenshotMaker
 from talkative.speech.speech_to_text_converter import SpeechToTextConverter
 
 
@@ -13,6 +20,8 @@ class Talkative:
         self.config = config
         self.segmenter = SpeechSegmenter(config.segmenter)
         self.converter = SpeechToTextConverter(config.speech_to_text)
+        self.screenshot_maker = ScreenshotMaker()
+        self.launcher = LLMLauncher()
         self.state = TalkativeState.WAITING_FOR_WAKE_PHRASE
         self.text_buffer: list[str] = []
 
@@ -27,7 +36,9 @@ class Talkative:
                 frame = listener.frames.get(timeout=self.config.frame_timeout_s)
                 utterance = self.segmenter.add(frame)
                 if utterance:
-                    self.handle_text(self.converter.convert_to_text(utterance))
+                    text = self.converter.convert_to_text(utterance)
+                    print(f"Usłyszałem: {text}")
+                    self.handle_text(text)
 
     def handle_text(self, text: str) -> None:
         if self.state is TalkativeState.WAITING_FOR_WAKE_PHRASE:
@@ -54,6 +65,25 @@ class Talkative:
         self._append(before)
         self.state = TalkativeState.WAITING_FOR_WAKE_PHRASE
         print(f"Polecenie: {self.command}")
+        self._launch_llm()
+
+    def _launch_llm(self) -> None:
+        if not self.command:
+            return
+        llm = choose_llm(self.command)
+        prompt = remove_antigravity_launch_request(self.command)
+        print(f"Uruchamiam {llm.name}")
+        try:
+            self.launcher.launch_llm(llm, prompt, self._make_screenshot())
+        except LLMNotFoundError as error:
+            print(error)
+
+    def _make_screenshot(self) -> Path | None:
+        try:
+            return self.screenshot_maker.make_screenshot()
+        except ScreenshotError as error:
+            print(error)
+            return None
 
     def _append(self, text: str) -> None:
         if text:
