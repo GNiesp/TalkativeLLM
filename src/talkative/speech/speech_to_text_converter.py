@@ -28,5 +28,6 @@ class SpeechToTextConverter:
             to_whisper_audio(frames),
             language=self.config.language,
             initial_prompt=self.config.vocabulary_hint,
+            vad_filter=True,
         )
         return " ".join(segment.text.strip() for segment in segments)

@@ -33,6 +33,7 @@ def test_joins_segments_into_text() -> None:
     text = SpeechToTextConverter().convert_to_text([FRAME])
     assert text == "Hej Claude"
     assert model().transcribe.call_args.kwargs["language"] == "pl"
+    assert model().transcribe.call_args.kwargs["vad_filter"] is True
 
 
 def test_no_frames_give_empty_text() -> None:

@@ -6,7 +6,7 @@ POSITIVE_FIELDS: Final = ("loudness_threshold", "end_silence_frames", "preroll_f
 
 @dataclass(frozen=True)
 class SpeechSegmenterConfig:
-    loudness_threshold: float = 500.0
+    loudness_threshold: float = 150.0
     end_silence_frames: int = 27
     preroll_frames: int = 10
 
