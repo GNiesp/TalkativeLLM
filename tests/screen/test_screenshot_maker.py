@@ -1,29 +1,49 @@
-from unittest import mock
+import subprocess
+from pathlib import Path
 
 import pytest
 
-from talkative.screen.screenshot_maker import ScreenshotMaker
+from talkative.screen.screenshot_error import ScreenshotError
+from talkative.screen.screenshot_maker import SCREENSHOT_COMMAND, ScreenshotMaker
 
 PNG_SIGNATURE = b"\x89PNG"
-ALL_MONITORS = {"left": 0, "top": 0, "width": 3, "height": 1}
-LEFT_MONITOR = {"left": 0, "top": 0, "width": 2, "height": 1}
-RIGHT_MONITOR = {"left": 2, "top": 0, "width": 1, "height": 1}
 
 
-def fake_shot(monitor: dict[str, int]) -> mock.Mock:
-    size = (monitor["width"], monitor["height"])
-    return mock.Mock(rgb=b"\x00" * 3 * size[0] * size[1], size=size)
+@pytest.fixture(autouse=True)
+def screenshot_directory(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr("tempfile.mkdtemp", lambda prefix: str(tmp_path))
 
 
-def test_one_png_per_monitor(monkeypatch: pytest.MonkeyPatch) -> None:
-    screen = mock.MagicMock()
-    screen.__enter__.return_value = screen
-    screen.monitors = [ALL_MONITORS, LEFT_MONITOR, RIGHT_MONITOR]
-    screen.grab.side_effect = fake_shot
-    monkeypatch.setattr("mss.mss", lambda: screen)
+def test_returns_path_of_saved_screenshot(monkeypatch: pytest.MonkeyPatch) -> None:
+    def save_screenshot(command: list[str], check: bool, timeout: float) -> None:
+        assert command[:-1] == SCREENSHOT_COMMAND
+        Path(command[-1]).write_bytes(PNG_SIGNATURE)
 
-    screenshots = ScreenshotMaker().make_screenshot()
+    monkeypatch.setattr("subprocess.run", save_screenshot)
 
-    assert len(screenshots) == 2
-    assert all(png.startswith(PNG_SIGNATURE) for png in screenshots)
-    assert [call.args[0] for call in screen.grab.call_args_list] == [LEFT_MONITOR, RIGHT_MONITOR]
+    assert ScreenshotMaker().make_screenshot().read_bytes() == PNG_SIGNATURE
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        FileNotFoundError("spectacle"),
+        subprocess.CalledProcessError(1, "spectacle"),
+        subprocess.TimeoutExpired("spectacle", 1),
+    ],
+)
+def test_failed_program_raises(monkeypatch: pytest.MonkeyPatch, failure: Exception) -> None:
+    def fail(command: list[str], check: bool, timeout: float) -> None:
+        raise failure
+
+    monkeypatch.setattr("subprocess.run", fail)
+
+    with pytest.raises(ScreenshotError):
+        ScreenshotMaker().make_screenshot()
+
+
+def test_missing_file_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("subprocess.run", lambda command, check, timeout: None)
+
+    with pytest.raises(ScreenshotError):
+        ScreenshotMaker().make_screenshot()

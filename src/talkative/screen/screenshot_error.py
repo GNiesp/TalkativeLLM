@@ -1,0 +1,2 @@
+class ScreenshotError(RuntimeError):
+    pass
